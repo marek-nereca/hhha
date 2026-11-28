@@ -1,0 +1,9 @@
+/target
+/dist
+/.cargo-home
+# Holds a Home Assistant access token.
+config.json
+# SSH target of the test device.
+.device
+# Local test config; may hold a real token.
+dev-config.json

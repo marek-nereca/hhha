@@ -1,0 +1,5 @@
+{
+  "url": "http://192.168.1.10:8123",
+  "token": "PASTE_LONG_LIVED_ACCESS_TOKEN_HERE",
+  "domains": ["light", "switch", "fan", "cover", "input_boolean", "scene", "script"]
+}
