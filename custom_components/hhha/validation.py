@@ -31,6 +31,8 @@ CONTROL_DOMAINS = frozenset(
         "cover",
     }
 )
+# The only domain a camera item can show.
+CAMERA_DOMAIN = "camera"
 
 _ENTITY_ID = re.compile(r"([a-z0-9_]+)\.[a-z0-9_]+")
 
@@ -47,7 +49,8 @@ def validate(
 ) -> tuple[list[Issue], list[Issue]]:
     """Check a layout (decoded JSON) and return (errors, warnings).
 
-    A layout with errors is one the handheld rejects. Warnings are items the
+    A layout with errors is one the handheld rejects (a `camera` item on an
+    entity of another domain is one of them). Warnings are items the
     handheld skips (unknown `type`, unsupported control domain) and entities
     that are not in `known_entities`.
     """
@@ -170,11 +173,21 @@ class _Checker:
                 self.label(obj, path, "name")
             self.icon(obj, path)
             self.items(obj, path, depth + 1)
-        elif kind in ("control", "sensor"):
+        elif kind in ("control", "sensor", "camera"):
             entity = self.entity(obj, path)
+            wrong_domain = (
+                kind == "camera"
+                and entity is not None
+                and entity[1] != CAMERA_DOMAIN
+            )
+            if wrong_domain:
+                self.error(
+                    f"{path}.entity",
+                    f"must be a `{CAMERA_DOMAIN}` entity, not `{entity[1]}`",
+                )
             self.label(obj, path, "name")
             self.icon(obj, path)
-            if entity is None:
+            if entity is None or wrong_domain:
                 return
             entity_id, domain = entity
             if kind == "control" and domain not in CONTROL_DOMAINS:

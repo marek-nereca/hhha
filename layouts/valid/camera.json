@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "camera",
+      "entity": "camera.front_door"
+    },
+    {
+      "type": "folder",
+      "name": "Garden",
+      "items": [
+        {
+          "type": "camera",
+          "entity": "camera.garden",
+          "name": "Garden gate",
+          "icon": "mdi:webcam"
+        }
+      ]
+    }
+  ]
+}

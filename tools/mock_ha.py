@@ -3,6 +3,7 @@
 
 Serves GET /api/states and POST /api/services/<domain>/<service> on
 127.0.0.1:8123 (or the port given as the first argument). Any token works.
+Requests are served concurrently, one thread each.
 
 Services: homeassistant.toggle (and <domain>.toggle), lock.lock, lock.unlock,
 cover.open_cover, cover.close_cover, button.press, input_button.press; the
@@ -12,16 +13,34 @@ accepted and change nothing.
 POST /mock/set_state with {"entity_id": ..., "state": ...} sets the state of
 an existing entity, as if it had changed in Home Assistant.
 
-    mock_ha.py [port] [--layout FILE] [--record-headers FILE]
+GET /api/camera_proxy/<entity> answers with one JPEG and
+GET /api/camera_proxy_stream/<entity> with an MJPEG stream framed like Home
+Assistant's (chunked, "boundary=--frameboundary", a Content-Length per part),
+a few frames per second until the client disconnects. Both need a `camera.*`
+entity of STATES. The pictures are tools/fixtures/camera-<n>.jpg (1920 x 1080),
+shown in turn.
+
+    mock_ha.py [port] [--layout FILE] [--record-headers FILE] [--camera MODE]
 
 --layout FILE          serve FILE as it is at GET /api/hhha/layout (read on
                        every request); without it that route answers 404.
 --record-headers FILE  append one line per request to FILE:
-                       "<method> <path> authorization=<yes|no>".
+                       "<method> <path> authorization=<yes|no>", and
+                       "CLOSE <path>" when a camera stream's connection ends.
+--camera MODE          stream (default): both camera routes work;
+                       snapshot-only: the stream answers 404;
+                       none: both answer 404;
+                       corrupt: every second part of the stream is not a JPEG;
+                       slow: the stream sends a part every 1.5 s only;
+                       stall: the stream is opened but never sends a part.
 """
 import argparse
+import itertools
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import os
+import select
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 STATES = {
     "light.living_room": ("Obývačka – hlavné svetlo", "on"),
@@ -41,6 +60,7 @@ STATES = {
     "sensor.hallway_temperature": ("Hallway temperature", "21.4"),
     "sensor.hallway_co2": ("Hallway CO2", "612"),
     "sensor.washing_machine": ("Washing machine", "idle"),
+    "camera.front_door": ("Front door camera", "idle"),
 }
 # The `unit_of_measurement` attribute of the entities that have one.
 UNITS = {
@@ -77,28 +97,48 @@ def attributes(eid, name):
 
 
 LAYOUT_PATH = "/api/hhha/layout"
-ARGS = argparse.Namespace(layout=None, record_headers=None)
+SNAPSHOT_PATH = "/api/camera_proxy/"
+STREAM_PATH = "/api/camera_proxy_stream/"
+CAMERA_MODES = ("stream", "snapshot-only", "none", "corrupt", "slow", "stall")
+# Seconds between two parts of a camera stream, usually and in the mode `slow`.
+FRAME_INTERVAL = 0.2
+SLOW_FRAME_INTERVAL = 1.5
+FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+ARGS = argparse.Namespace(layout=None, record_headers=None, camera="stream")
+RECORD_LOCK = threading.Lock()
+# Counts the pictures served, so that each one differs from the one before.
+PICTURES = itertools.count()
+
+
+def picture():
+    """The next camera picture (JPEG bytes)."""
+    with open(os.path.join(FIXTURES, f"camera-{next(PICTURES) % 3 + 1}.jpg"), "rb") as jpeg:
+        return jpeg.read()
+
+
+def is_camera(eid):
+    return eid in STATES and eid.startswith("camera.")
 
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body):
         self.reply_raw(code, json.dumps(body).encode())
 
-    def reply_raw(self, code, data):
+    def reply_raw(self, code, data, content_type="application/json"):
         self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
-    def record(self):
+    def record(self, line):
         if ARGS.record_headers:
-            present = "yes" if "Authorization" in self.headers else "no"
-            with open(ARGS.record_headers, "a") as out:
-                out.write(f"{self.command} {self.path} authorization={present}\n")
+            with RECORD_LOCK, open(ARGS.record_headers, "a") as out:
+                out.write(line + "\n")
 
     def authorized(self):
-        self.record()
+        present = "yes" if "Authorization" in self.headers else "no"
+        self.record(f"{self.command} {self.path} authorization={present}")
         if self.headers.get("Authorization", "").startswith("Bearer "):
             return True
         self.reply(401, {"message": "Unauthorized"})
@@ -112,12 +152,47 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(404, {"message": "No layout saved"})
             with open(ARGS.layout, "rb") as layout:
                 return self.reply_raw(200, layout.read())
+        if self.path.startswith(STREAM_PATH):
+            return self.camera_stream(self.path[len(STREAM_PATH):])
+        if self.path.startswith(SNAPSHOT_PATH):
+            if ARGS.camera == "none" or not is_camera(self.path[len(SNAPSHOT_PATH):]):
+                return self.reply(404, {"message": "Not found"})
+            return self.reply_raw(200, picture(), "image/jpeg")
         if self.path != "/api/states":
             return self.reply(404, {"message": "Not found"})
         self.reply(200, [
             {"entity_id": eid, "state": state, "attributes": attributes(eid, name)}
             for eid, (name, state) in STATES.items()
         ])
+
+    def camera_stream(self, eid):
+        """Parts until the client disconnects, written as Home Assistant does."""
+        if ARGS.camera in ("snapshot-only", "none") or not is_camera(eid):
+            return self.reply(404, {"message": "Not found"})
+        self.protocol_version = "HTTP/1.1"
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=--frameboundary")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+        interval = SLOW_FRAME_INTERVAL if ARGS.camera == "slow" else FRAME_INTERVAL
+        try:
+            for number in itertools.count():
+                if ARGS.camera != "stall":
+                    corrupt = ARGS.camera == "corrupt" and number % 2 == 1
+                    data = b"this is not a JPEG picture " * 40 if corrupt else picture()
+                    part = (b"--frameboundary\r\nContent-Type: image/jpeg\r\n"
+                            b"Content-Length: %d\r\n\r\n%b\r\n" % (len(data), data))
+                    self.wfile.write(b"%x\r\n%b\r\n" % (len(part), part))
+                # Until the next part is due, watch for the client going away:
+                # its end of the connection becomes readable and reads empty.
+                gone, _, _ = select.select([self.connection], [], [], interval)
+                if gone and not self.connection.recv(1024):
+                    break
+        except OSError:
+            pass
+        self.record(f"CLOSE {self.path}")
 
     def do_POST(self):
         if not self.authorized():
@@ -150,5 +225,7 @@ if __name__ == "__main__":
     parser.add_argument("--layout", metavar="FILE", help=f"file served at GET {LAYOUT_PATH}")
     parser.add_argument("--record-headers", metavar="FILE",
                         help="append each request's method, path and Authorization presence")
+    parser.add_argument("--camera", metavar="MODE", choices=CAMERA_MODES, default="stream",
+                        help="how the camera routes behave: " + ", ".join(CAMERA_MODES))
     ARGS = parser.parse_args()
-    HTTPServer(("127.0.0.1", ARGS.port), Handler).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", ARGS.port), Handler).serve_forever()

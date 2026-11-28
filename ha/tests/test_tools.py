@@ -147,6 +147,7 @@ async def test_set_layout_example_is_served_unchanged(
         ("invalid/version-2.json", ["version"]),
         ("invalid/folder-without-name.json", ["items[0].items[1].name"]),
         ("invalid/nested-9-deep.json", [NINTH_FOLDER]),
+        ("invalid/camera-wrong-domain.json", ["items[0].entity"]),
     ],
 )
 async def test_set_layout_with_errors_saves_nothing(
@@ -174,6 +175,48 @@ async def test_set_layout_with_errors_saves_nothing(
     assert [error["path"] for error in result.data["errors"]] == paths
     assert store.current()["revision"] == 1
     assert await http_layout(hass_client) == (HTTPStatus.OK, numbered(1))
+
+
+async def test_set_layout_saves_a_layout_with_cameras(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+) -> None:
+    hass.states.async_set("camera.front_door", "idle")
+    layout = fixture("valid/camera.json")
+
+    result = await call(hass, "set_layout", layout=layout)
+    assert result.data["saved"] is True
+    assert result.data["revision"] == 1
+    # Only the camera Home Assistant does not have is warned about.
+    assert result.data["warnings"] == [
+        {
+            "path": "items[1].items[0].entity",
+            "message": "unknown entity `camera.garden`",
+        }
+    ]
+    assert await http_layout(hass_client) == (HTTPStatus.OK, layout)
+
+    single = {"version": 1, "items": [{"type": "camera", "entity": "camera.front_door"}]}
+    result = await call(hass, "set_layout", layout=single)
+    assert result.data["saved"] is True
+    assert result.data["warnings"] == []
+
+
+async def test_camera_on_a_light_is_rejected_with_the_handhelds_wording(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    hass.states.async_set("light.kitchen", "off")
+    layout = fixture("invalid/camera-wrong-domain.json")
+    for tool in ("validate_layout", "set_layout"):
+        result = await call(hass, tool, layout=layout)
+        assert result.data["errors"] == [
+            {
+                "path": "items[0].entity",
+                "message": "must be a `camera` entity, not `light`",
+            }
+        ]
+    assert entry.runtime_data.current() is None
 
 
 async def test_set_layout_reports_every_error(
@@ -453,6 +496,32 @@ def test_format_example_is_the_spec_example_and_valid() -> None:
     example = json.loads(blocks[0])
     assert example == fixture("valid/example.json")
     assert validate(example, set(EXAMPLE_ENTITIES)) == ([], [])
+
+
+def test_format_describes_the_camera_type() -> None:
+    items = FORMAT.split("## Items")[1].split("### What a control does")[0]
+    assert "`folder`, `control`, `sensor` or `camera`" in items
+    assert "| `entity` | string | control, sensor, camera |" in items
+    bullet = items.split("- `camera` — ")[1]
+    assert "live picture" in bullet
+    assert "Only `camera.*` entities are allowed" in bullet
+    # The item it shows as an example is one the validator accepts.
+    (example,) = re.findall(r"`(\{ \"type\": \"camera\".*?\})`", bullet)
+    layout = {"version": 1, "items": [json.loads(example)]}
+    assert validate(layout, {"camera.front_door"}) == ([], [])
+
+
+async def test_get_layout_format_mentions_camera(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    # Before any save (ERR-04) and after one.
+    assert "- `camera` — " in (await call(hass, "get_layout")).data["format"]
+    await call(hass, "set_layout", layout=fixture("valid/camera.json"))
+    assert "- `camera` — " in (await call(hass, "get_layout")).data["format"]
+
+    api = await llm.async_get_api(hass, DOMAIN, llm_context())
+    (list_entities,) = [tool for tool in api.tools if tool.name == "list_entities"]
+    assert "`camera` item" in list_entities.description
 
 
 def test_format_states_the_limits_of_the_validator() -> None:

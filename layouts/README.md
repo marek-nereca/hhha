@@ -14,9 +14,12 @@ files, but must not change the verdict of an existing one.
   entries. Every entry is a JSON object with a string `type`.
 - `folder`: `name` and `items` are required. Folders nest at most 8 deep
   (a folder in the root `items` is level 1).
-- `control`, `sensor`: `entity` is required and has the form
+- `control`, `sensor`, `camera`: `entity` is required and has the form
   `<domain>.<object_id>`: exactly one `.`, both parts non-empty and made of
   `a-z`, `0-9` and `_`.
+- `camera`: the entity's domain must be `camera`; any other domain is an
+  error at the path of `entity` (a wrong `control` domain is only skipped, a
+  wrong `camera` domain is not).
 - `name` is a string of 1–40 characters; `icon` is a string `mdi:<name>` with
   a non-empty name.
 - Lengths are counted in Unicode characters (code points), not bytes.
@@ -40,11 +43,12 @@ path `layout`. The handheld reports the first problem in document order.
 - `empty-root.json` — `items: []` at the root is allowed.
 - `nested-8-deep.json` — 8 levels of folders, the maximum.
 - `folder-13-items.json` — a folder with 13 items (more than one page of 12).
-- `unknown-type.json` — an item with an unknown `type` is skipped, its sibling stays (ERR-03).
+- `unknown-type.json` — an item with an unknown `type` (`gauge`) is skipped, its sibling stays (ERR-03).
 - `unsupported-control-domain.json` — a `control` on `sensor.x` is skipped, the `sensor` on the same entity stays (ERR-03).
 - `optional-fields.json` — `title`, `icon` and `name` present.
 - `null-optional-fields.json` — `title`, `icon` and `name` set to `null` count as absent.
-- `house.json` — a house with floors, rooms (folders three levels deep) and an empty folder, using the entity ids of `tools/mock_ha.py`; the Hallway has a lock, a cover, a button and sensors with and without a unit; `light.pantry` and `sensor.hallway_humidity` are ones the mock does not report.
+- `house.json` — a house with floors, rooms (folders three levels deep) and an empty folder, using the entity ids of `tools/mock_ha.py`; the Hallway has a lock, a cover, a button and sensors with and without a unit; `light.pantry` and `sensor.hallway_humidity` are ones the mock does not report; the root ends with the camera `camera.front_door`.
+- `camera.json` — a `camera` item in the root without `name` and `icon`, and one in a folder with both.
 
 ## invalid/
 
@@ -61,3 +65,5 @@ path `layout`. The handheld reports the first problem in document order.
 - `icon-without-mdi-prefix.json` — `icon` must start with `mdi:`. Path: `items[0].icon`.
 - `nested-9-deep.json` — 9 levels of folders. Path: `items[0]` repeated 9 times, joined with `.` (the ninth folder).
 - `too-many-items.json` — 201 entries in the root `items`. Path: `items`.
+- `camera-wrong-domain.json` — a camera on `light.kitchen`; its entity must be of the `camera` domain. Path: `items[0].entity`.
+- `camera-without-entity.json` — a camera needs `entity`. Path: `items[0].entity`.

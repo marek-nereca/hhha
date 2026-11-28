@@ -2,8 +2,8 @@
   "version": 1,
   "items": [
     {
-      "type": "camera",
-      "entity": "camera.front_door"
+      "type": "gauge",
+      "entity": "sensor.kitchen_co2"
     },
     {
       "type": "control",

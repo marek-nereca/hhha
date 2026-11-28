@@ -23,6 +23,8 @@ const CONTROL_DOMAINS: [&str; 10] = [
     "lock",
     "cover",
 ];
+/// The only domain a camera item can show.
+const CAMERA_DOMAIN: &str = "camera";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layout {
@@ -35,16 +37,20 @@ pub enum Item {
     Folder { name: String, icon: Option<String>, items: Vec<Item> },
     Control { entity: String, name: Option<String>, icon: Option<String> },
     Sensor { entity: String, name: Option<String>, icon: Option<String> },
+    Camera { entity: String, name: Option<String>, icon: Option<String> },
 }
 
 impl Layout {
-    /// The ids of every entity a control or sensor in any folder refers to.
+    /// The ids of every entity a control, sensor or camera in any folder
+    /// refers to.
     pub fn entity_ids(&self) -> HashSet<String> {
         fn collect(items: &[Item], out: &mut HashSet<String>) {
             for item in items {
                 match item {
                     Item::Folder { items, .. } => collect(items, out),
-                    Item::Control { entity, .. } | Item::Sensor { entity, .. } => {
+                    Item::Control { entity, .. }
+                    | Item::Sensor { entity, .. }
+                    | Item::Camera { entity, .. } => {
                         out.insert(entity.clone());
                     }
                 }
@@ -60,7 +66,8 @@ impl Layout {
 /// document order, as `<path>: <message>` (e.g. `items[0].items[2].entity: ...`).
 ///
 /// Items with an unknown `type` and controls on an unsupported domain are not
-/// errors: they are logged and left out of the result.
+/// errors: they are logged and left out of the result. A camera on an entity
+/// of another domain is an error.
 pub fn parse(json: &str) -> Result<Layout, String> {
     let root: Value =
         serde_json::from_str(json).map_err(|e| format!("layout: is not valid JSON ({e})"))?;
@@ -195,6 +202,17 @@ fn item(value: &Value, path: &str, depth: usize) -> Result<Option<Item>, String>
                 Ok(None)
             }
         }
+        "camera" => {
+            let (entity, domain) = entity(obj, path)?;
+            if domain != CAMERA_DOMAIN {
+                return Err(format!(
+                    "{path}.entity: must be a `{CAMERA_DOMAIN}` entity, not `{domain}`"
+                ));
+            }
+            let name = label(obj, path, "name")?;
+            let icon = icon(obj, path)?;
+            Ok(Some(Item::Camera { entity, name, icon }))
+        }
         other => {
             eprintln!("layout: skipping {path}: unknown type `{other}`");
             Ok(None)
@@ -276,6 +294,8 @@ mod tests {
             ("title-empty.json", "title: "),
             ("icon-without-mdi-prefix.json", "items[0].icon: "),
             ("too-many-items.json", "items: "),
+            ("camera-wrong-domain.json", "items[0].entity: "),
+            ("camera-without-entity.json", "items[0].entity: "),
         ];
         for (name, prefix) in cases {
             let err = parse(&fixture(INVALID_DIR, name)).unwrap_err();
@@ -329,6 +349,54 @@ mod tests {
         let expected = ["light.kitchen", "scene.cooking", "sensor.kitchen_co2", "lock.front_door"];
         assert_eq!(layout.entity_ids(), expected.map(String::from).into());
         assert!(parse(&fixture(VALID_DIR, "empty-root.json")).unwrap().entity_ids().is_empty());
+    }
+
+    #[test]
+    fn camera_items_are_kept_with_their_optional_fields() {
+        let layout = parse(&fixture(VALID_DIR, "camera.json")).unwrap();
+        let expected = vec![
+            Item::Camera { entity: "camera.front_door".into(), name: None, icon: None },
+            Item::Folder {
+                name: "Garden".into(),
+                icon: None,
+                items: vec![Item::Camera {
+                    entity: "camera.garden".into(),
+                    name: Some("Garden gate".into()),
+                    icon: Some("mdi:webcam".into()),
+                }],
+            },
+        ];
+        assert_eq!(layout.items, expected);
+        // Their states are fetched like those of the other entity items.
+        let ids = ["camera.front_door", "camera.garden"];
+        assert_eq!(layout.entity_ids(), ids.map(String::from).into());
+    }
+
+    #[test]
+    fn camera_on_another_domain_is_an_error_not_a_skip() {
+        let err = parse(&fixture(INVALID_DIR, "camera-wrong-domain.json")).unwrap_err();
+        assert_eq!(err, "items[0].entity: must be a `camera` entity, not `light`");
+
+        // Inside a folder, and with the other fields checked as usual.
+        let nested = |camera: &str| {
+            format!(
+                r#"{{"version": 1, "items": [
+                    {{"type": "control", "entity": "light.x"}},
+                    {{"type": "folder", "name": "Room", "items": [{camera}]}}
+                ]}}"#
+            )
+        };
+        let cases = [
+            (r#"{"type": "camera", "entity": "sensor.front_door"}"#, "items[1].items[0].entity: "),
+            (r#"{"type": "camera", "entity": "Camera.x"}"#, "items[1].items[0].entity: "),
+            (r#"{"type": "camera", "entity": 5}"#, "items[1].items[0].entity: "),
+            (r#"{"type": "camera", "entity": "camera.x", "name": ""}"#, "items[1].items[0].name: "),
+            (r#"{"type": "camera", "entity": "camera.x", "icon": "cctv"}"#, "items[1].items[0].icon: "),
+        ];
+        for (camera, prefix) in cases {
+            let err = parse(&nested(camera)).unwrap_err();
+            assert!(err.starts_with(prefix), "{camera}: {err}");
+        }
     }
 
     #[test]

@@ -76,6 +76,7 @@
     { "type": "control", "entity": "switch.garden_pump" },
     { "type": "control", "entity": "cover.garage", "icon": "mdi:garage" },
     { "type": "control", "entity": "scene.movie_night" },
-    { "type": "sensor", "entity": "sensor.outdoor_temperature" }
+    { "type": "sensor", "entity": "sensor.outdoor_temperature" },
+    { "type": "camera", "entity": "camera.front_door" }
   ]
 }

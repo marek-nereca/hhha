@@ -131,7 +131,7 @@ impl Nav {
     }
 
     /// A on the selected tile: opens a folder (and returns `None`), or
-    /// returns the control or sensor for the caller to act on.
+    /// returns the control, sensor or camera for the caller to act on.
     pub fn enter<'a>(&mut self, layout: &'a Layout) -> Option<&'a Item> {
         match self.current_items(layout).get(self.selected)? {
             Item::Folder { .. } => {

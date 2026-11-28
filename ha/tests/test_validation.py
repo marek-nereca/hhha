@@ -83,6 +83,8 @@ def test_every_invalid_fixture_has_an_error(path: Path) -> None:
         ("icon-without-mdi-prefix.json", "items[0].icon"),
         ("nested-9-deep.json", NINTH_FOLDER),
         ("too-many-items.json", "items"),
+        ("camera-wrong-domain.json", "items[0].entity"),
+        ("camera-without-entity.json", "items[0].entity"),
     ],
 )
 def test_invalid_fixture_has_exactly_the_documented_error(name: str, path: str) -> None:
@@ -149,10 +151,67 @@ def test_unknown_type_is_a_warning_and_its_fields_are_not_checked() -> None:
     errors, warnings = validate(fixture("valid/unknown-type.json"), {"light.kitchen"})
     assert errors == []
     assert [warning["path"] for warning in warnings] == ["items[0].type"]
-    assert "camera" in warnings[0]["message"]
+    assert "gauge" in warnings[0]["message"]
 
-    layout = {"version": 1, "items": [{"type": "camera", "entity": 5, "name": ""}]}
+    layout = {"version": 1, "items": [{"type": "gauge", "entity": 5, "name": ""}]}
     assert validate(layout, set())[0] == []
+
+
+def test_camera_fixture_is_accepted_without_warnings() -> None:
+    layout = fixture("valid/camera.json")
+    known = entities(layout)
+    assert known == {"camera.front_door", "camera.garden"}
+    assert validate(layout, known) == ([], [])
+
+
+def test_camera_on_another_domain_is_an_error_at_its_entity() -> None:
+    # Known to Home Assistant or not: the domain alone makes it an error.
+    for known in (set(), {"light.kitchen"}):
+        errors, warnings = validate(fixture("invalid/camera-wrong-domain.json"), known)
+        assert errors == [
+            {
+                "path": "items[0].entity",
+                "message": "must be a `camera` entity, not `light`",
+            }
+        ]
+        assert warnings == []
+
+
+def test_camera_without_entity_is_an_error() -> None:
+    errors, _ = validate(fixture("invalid/camera-without-entity.json"), set())
+    assert errors == [{"path": "items[0].entity", "message": "is required"}]
+
+
+def test_unknown_camera_entity_is_a_warning() -> None:
+    layout = fixture("valid/camera.json")
+    errors, warnings = validate(layout, {"camera.front_door"})
+    assert errors == []
+    assert warnings == [
+        {
+            "path": "items[1].items[0].entity",
+            "message": "unknown entity `camera.garden`",
+        }
+    ]
+
+
+def test_camera_has_its_other_fields_checked() -> None:
+    layout = {
+        "version": 1,
+        "items": [
+            {"type": "camera", "entity": "light.x", "name": "", "icon": "x"},
+            {"type": "camera", "entity": "Camera.x"},
+            {"type": "camera", "entity": "camera.x", "name": "n" * 41},
+        ],
+    }
+    errors, warnings = validate(layout, {"light.x", "camera.x"})
+    assert [error["path"] for error in errors] == [
+        "items[0].entity",
+        "items[0].name",
+        "items[0].icon",
+        "items[1].entity",
+        "items[2].name",
+    ]
+    assert warnings == []
 
 
 def test_unsupported_control_domain_is_a_warning() -> None:

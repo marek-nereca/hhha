@@ -47,6 +47,7 @@ pub fn default_for(domain: &str, state: &str) -> &'static str {
         "lock" => "mdi:lock",
         "cover" if state == "open" => "mdi:window-shutter-open",
         "cover" => "mdi:window-shutter",
+        "camera" => "mdi:cctv",
         _ => SENSOR,
     }
 }
@@ -78,7 +79,7 @@ mod tests {
     fn every_default_icon_resolves() {
         let domains = [
             "light", "switch", "fan", "input_boolean", "scene", "script", "button", "input_button", "lock",
-            "cover", "sensor", "media_player",
+            "cover", "camera", "sensor", "media_player",
         ];
         let mut names = vec![FOLDER, SENSOR];
         for domain in domains {
@@ -105,6 +106,7 @@ mod tests {
         assert_eq!(default_for("lock", "unlocked"), "mdi:lock-open");
         assert_eq!(default_for("cover", "closed"), "mdi:window-shutter");
         assert_eq!(default_for("cover", "open"), "mdi:window-shutter-open");
+        assert_eq!(default_for("camera", "idle"), "mdi:cctv");
         assert_eq!(default_for("sensor", "4.2"), "mdi:eye");
         assert_eq!(default_for("media_player", "playing"), "mdi:eye");
     }

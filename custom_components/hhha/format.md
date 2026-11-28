@@ -15,7 +15,8 @@ keyboard and no touch screen, so the layout is edited here, not on the device.
   state. Tiles are small: keep names short.
 - The header shows the path of the open folder, for example
   `Home › Ground floor › Kitchen`. The first part is the layout's `title`.
-- The A button opens a folder or operates a control; B goes back up.
+- The A button opens a folder, operates a control or opens a camera's live
+  picture; B goes back up.
 - The handheld downloads the layout when it starts and when X is pressed.
 
 ## The document
@@ -28,16 +29,16 @@ keyboard and no touch screen, so the layout is edited here, not on the device.
 
 ## Items
 
-Every item is a JSON object with a string `type`: `folder`, `control` or
-`sensor`.
+Every item is a JSON object with a string `type`: `folder`, `control`,
+`sensor` or `camera`.
 
 | Field | Type | Used by | Rules |
 |-------|------|---------|-------|
-| `type` | string | all | `folder`, `control` or `sensor` |
-| `name` | string | all | 1–40 characters. Required for a folder. Optional for a control or sensor: default is the entity's friendly name |
+| `type` | string | all | `folder`, `control`, `sensor` or `camera` |
+| `name` | string | all | 1–40 characters. Required for a folder. Optional for a control, sensor or camera: default is the entity's friendly name |
 | `icon` | string | all | optional; `mdi:<name>`, a Material Design Icons name as used in Home Assistant, for example `mdi:sofa`. Default: the entity's icon in Home Assistant, else one chosen by type and domain |
 | `items` | array of items | folder | required for a folder (may be empty); at most 200 entries |
-| `entity` | string | control, sensor | required; an entity id `<domain>.<object_id>` made of `a-z`, `0-9` and `_`, for example `light.kitchen` |
+| `entity` | string | control, sensor, camera | required; an entity id `<domain>.<object_id>` made of `a-z`, `0-9` and `_`, for example `light.kitchen`. For a camera the domain must be `camera` |
 
 - `folder` — a group (a floor, a room, anything). Folders may contain
   folders, at most 8 levels deep; a folder directly in the root `items` is
@@ -47,6 +48,11 @@ Every item is a JSON object with a string `type`: `folder`, `control` or
   pressing A does nothing. Any domain is allowed, so use `sensor` to display
   an entity that `control` does not support (`climate`, `binary_sensor`,
   `media_player`, `person`, ...).
+- `camera` — the tile shows the camera's state (for example `idle` or
+  `streaming`), not a picture; pressing A opens the camera's live picture
+  on the whole screen and B closes it. Only `camera.*` entities are allowed:
+  a `camera` item on an entity of any other domain is an error. For example
+  `{ "type": "camera", "entity": "camera.front_door", "name": "Front door" }`.
 
 ### What a control does, by domain
 

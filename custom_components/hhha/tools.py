@@ -108,7 +108,8 @@ class ListEntitiesTool(_HhhaTool):
         " reported here unless the user asks otherwise. Layout items of type"
         " `control` work with the domains "
         + ", ".join(sorted(CONTROL_DOMAINS))
-        + "; any entity can be shown as a `sensor` item."
+        + "; any entity can be shown as a `sensor` item; a `camera` item"
+        " (a live picture) needs an entity of the `camera` domain."
     )
     annotations = _READ_ONLY
     parameters = probatio.Schema(

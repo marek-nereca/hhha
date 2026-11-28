@@ -90,7 +90,7 @@ With a layout (tiles):
 |--------------|----------------------------------------------------|
 | D-pad        | Move selection; past the left or right edge: page  |
 | L1/R1        | Previous / next page                               |
-| A            | Open folder / toggle or run                        |
+| A            | Open folder / toggle or run / open camera          |
 | B            | Back to the parent folder; exit at the top         |
 | X            | Reload the layout and refresh                      |
 | MENU         | Exit                                               |
@@ -98,6 +98,14 @@ With a layout (tiles):
 Unlocking a lock and opening a cover need a second A within 3 s (the footer
 says `Press A again to unlock` / `open`); anything else cancels. Locking and
 closing happen at once. Sensor tiles show the value and its unit.
+
+A on a camera tile opens a full-screen live picture of that camera. It comes
+from Home Assistant's camera stream as a series of pictures, or as one picture
+per second for cameras without a stream; there is no sound. In the camera view
+B goes back to the tiles, X connects again and MENU exits. If no picture can be
+fetched the view says `Cannot show camera: <reason>`; if the picture stops
+changing for 10 s the footer says `Picture is not updating` and the app
+reconnects. Nothing is fetched from a camera while its view is closed.
 
 Without `layout_url` (flat list):
 
@@ -120,5 +128,6 @@ their own licences:
 The bundled text font is DejaVu Sans (see `assets/DejaVuSans-LICENSE.txt`).
 The tile icons come from the bundled Material Design Icons webfont by
 Pictogrammers (`@mdi/font`, Apache 2.0; see
-`assets/MaterialDesignIcons-LICENSE.txt`). `tools/gen_mdi_codepoints.py`
+`assets/MaterialDesignIcons-LICENSE.txt`). JPEG pictures are decoded with
+`zune-jpeg`. `tools/gen_mdi_codepoints.py`
 rebuilds the name table `assets/mdi-codepoints.txt` when the font is upgraded.

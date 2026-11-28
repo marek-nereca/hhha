@@ -80,7 +80,9 @@ fn tile<'a>(item: &'a Item, states: &HashMap<&str, &'a Entity>, loaded: bool) ->
             };
             return Tile { name, state, look: Look::Folder };
         }
-        Item::Control { entity, name, .. } | Item::Sensor { entity, name, .. } => (entity, name),
+        Item::Control { entity, name, .. }
+        | Item::Sensor { entity, name, .. }
+        | Item::Camera { entity, name, .. } => (entity, name),
     };
     let known = states.get(entity.as_str()).copied();
     // The item's own name, else the friendly name, else the entity id.
@@ -125,7 +127,9 @@ fn rounded(state: &str) -> String {
 fn icon(item: &Item, states: &HashMap<&str, &Entity>) -> char {
     let (own, entity) = match item {
         Item::Folder { icon, .. } => (icon, None),
-        Item::Control { entity, icon, .. } | Item::Sensor { entity, icon, .. } => (icon, Some(entity.as_str())),
+        Item::Control { entity, icon, .. }
+        | Item::Sensor { entity, icon, .. }
+        | Item::Camera { entity, icon, .. } => (icon, Some(entity.as_str())),
     };
     let known = entity.and_then(|id| states.get(id).copied());
     let default = match entity {
@@ -152,8 +156,33 @@ fn shorten_path(names: &[&str], fits: impl Fn(&str) -> bool) -> String {
     shortest
 }
 
-fn center(outer: i32, inner: u32) -> i32 {
+pub fn center(outer: i32, inner: u32) -> i32 {
     (outer - inner as i32) / 2
+}
+
+/// Draws the header path `path`, the joined `names`, in the `path_w` pixels
+/// after the left padding; shortened from the left when it is too long.
+pub fn draw_path(canvas: &mut WindowCanvas, text: &mut Text, mut path: String, names: &[&str], path_w: i32) {
+    let fits = |s: &str| text.width(s, TITLE_PX) as i32 <= path_w;
+    if !fits(&path) {
+        path = shorten_path(names, fits);
+    }
+    // A single name too long for the header loses its beginning.
+    let overflow = (text.width(&path, TITLE_PX) as i32 - path_w).max(0);
+    canvas.set_clip_rect(Rect::new(PAD, 0, path_w as u32, HEADER_H as u32));
+    text.draw(canvas, &path, TITLE_PX, FG, PAD - overflow, center(HEADER_H, text.line_height(TITLE_PX)));
+    canvas.set_clip_rect(None);
+}
+
+/// Draws `message`, wrapped, in the middle of the body of a `w` x `h` screen.
+pub fn draw_lines(canvas: &mut WindowCanvas, text: &mut Text, message: &str, color: Color, w: i32, h: i32) {
+    let line_h = text.line_height(MESSAGE_PX) as i32 + 8;
+    let lines = text::wrap(message, (w - 4 * PAD) as u32, usize::MAX, |s| text.width(s, MESSAGE_PX));
+    let top = HEADER_H + (h - HEADER_H - FOOTER_H - lines.len() as i32 * line_h).max(0) / 2;
+    for (i, line) in lines.iter().enumerate() {
+        let x = center(w, text.width(line, MESSAGE_PX));
+        text.draw(canvas, line, MESSAGE_PX, color, x, top + i as i32 * line_h);
+    }
 }
 
 /// Clears the screen and draws the header and footer bars with `footer` in
@@ -244,16 +273,7 @@ pub fn draw(
         text.draw(canvas, &page, PAGE_PX, FG, w - PAD - page_w, center(HEADER_H, text.line_height(PAGE_PX)));
         path_w -= page_w + PAD;
     }
-    let fits = |s: &str| text.width(s, TITLE_PX) as i32 <= path_w;
-    let mut path = app.nav.breadcrumb(layout);
-    if !fits(&path) {
-        path = shorten_path(&app.nav.path_names(layout), fits);
-    }
-    // A single name too long for the header loses its beginning.
-    let overflow = (text.width(&path, TITLE_PX) as i32 - path_w).max(0);
-    canvas.set_clip_rect(Rect::new(PAD, 0, path_w as u32, HEADER_H as u32));
-    text.draw(canvas, &path, TITLE_PX, FG, PAD - overflow, center(HEADER_H, text.line_height(TITLE_PX)));
-    canvas.set_clip_rect(None);
+    draw_path(canvas, text, app.nav.breadcrumb(layout), &app.nav.path_names(layout), path_w);
 
     let items = app.nav.current_items(layout);
     if items.is_empty() {
@@ -288,14 +308,7 @@ pub fn draw(
 pub fn draw_message(canvas: &mut WindowCanvas, text: &mut Text, message: &str, color: Color) -> Result<(), String> {
     let (w, h) = frame(canvas, text, MESSAGE_HINTS, DIM)?;
     text.draw(canvas, "Home Assistant", TITLE_PX, FG, PAD, center(HEADER_H, text.line_height(TITLE_PX)));
-
-    let line_h = text.line_height(MESSAGE_PX) as i32 + 8;
-    let lines = text::wrap(message, (w - 4 * PAD) as u32, usize::MAX, |s| text.width(s, MESSAGE_PX));
-    let top = HEADER_H + (h - HEADER_H - FOOTER_H - lines.len() as i32 * line_h).max(0) / 2;
-    for (i, line) in lines.iter().enumerate() {
-        let x = center(w, text.width(line, MESSAGE_PX));
-        text.draw(canvas, line, MESSAGE_PX, color, x, top + i as i32 * line_h);
-    }
+    draw_lines(canvas, text, message, color, w, h);
 
     canvas.present();
     Ok(())
@@ -416,6 +429,51 @@ mod tests {
         assert_eq!(shown("612"), "612 °C");
         assert_eq!(shown("idle"), "idle °C");
         assert_eq!(shown("1.2.3"), "1.2.3 °C");
+    }
+
+    #[test]
+    fn camera_tile_shows_name_and_state() {
+        let mut porch = entity("camera.porch", "Porch camera", "12.345");
+        porch.unit = Some("fps".into());
+        let entities = [
+            entity("camera.front_door", "Front door camera", "idle"),
+            entity("camera.garden", "Garden camera", "streaming"),
+            entity("camera.garage", "Garage camera", "unavailable"),
+            porch,
+        ];
+        let states = ha::by_id(&entities);
+        let camera = |fields: &str| item(&format!(r#"{{"type": "camera", {fields}}}"#));
+        let plain = |name, state: &str| Tile { name, state: state.into(), look: Look::Plain };
+
+        let unnamed = camera(r#""entity": "camera.front_door""#);
+        assert_eq!(tile(&unnamed, &states, true), plain("Front door camera", "idle"));
+        let named = camera(r#""entity": "camera.garden", "name": "Garden""#);
+        assert_eq!(tile(&named, &states, true), plain("Garden", "streaming"));
+        // The state as it is: no unit and no rounding.
+        let porch = camera(r#""entity": "camera.porch""#);
+        assert_eq!(tile(&porch, &states, true), plain("Porch camera", "12.345"));
+
+        let dimmed = |name| Tile { name, state: "unavailable".into(), look: Look::Dimmed };
+        let offline = camera(r#""entity": "camera.garage""#);
+        assert_eq!(tile(&offline, &states, true), dimmed("Garage camera"));
+        // Not reported by Home Assistant: the entity id, dimmed once states arrived.
+        let gone = camera(r#""entity": "camera.gone""#);
+        assert_eq!(tile(&gone, &states, true), dimmed("camera.gone"));
+        assert_eq!(tile(&gone, &HashMap::new(), false), plain("camera.gone", ""));
+    }
+
+    #[test]
+    fn camera_icon_is_its_own_else_the_entitys_else_a_camera() {
+        let mut bell = entity("camera.doorbell", "Doorbell", "idle");
+        bell.icon = Some("mdi:doorbell-video".into());
+        let entities = [bell, entity("camera.front_door", "Front door", "idle")];
+        let states = ha::by_id(&entities);
+        let icon_of = |fields: &str| icon(&item(&format!(r#"{{"type": "camera", {fields}}}"#)), &states);
+
+        assert_eq!(icon_of(r#""entity": "camera.doorbell", "icon": "mdi:webcam""#), glyph("mdi:webcam"));
+        assert_eq!(icon_of(r#""entity": "camera.doorbell""#), glyph("mdi:doorbell-video"));
+        assert_eq!(icon_of(r#""entity": "camera.front_door""#), glyph("mdi:cctv"));
+        assert_eq!(icon_of(r#""entity": "camera.gone""#), glyph("mdi:cctv"));
     }
 
     #[test]

@@ -40,12 +40,19 @@ dummy video driver and have the app dump one frame (BMP) and exit:
   `HHHA_SCREENSHOT` in `src/main.rs`), so any screen in the tree can be captured.
 - Convert the BMP to PNG to view it; earlier captures are in `target/shots/`.
 - `mock_ha.py --layout FILE` serves a layout at `/api/hhha/layout` (404 without it);
-  `--record-headers FILE` logs which requests carried `Authorization`.
+  `--record-headers FILE` logs which requests carried `Authorization`, and `CLOSE <path>`
+  when a camera stream connection ends.
+- Camera view: `HHHA_KEYS=down,down,right,right,right,a` opens the camera of
+  `layouts/valid/house.json`. With a camera view open, `HHHA_SCREENSHOT` waits up to 8 s
+  for the first picture or the failure; `HHHA_SCREENSHOT_WAIT=<ms>` changes that (`0`
+  captures `Connecting…`). `mock_ha.py --camera stream|snapshot-only|none|corrupt|slow|stall`
+  shapes the camera routes; the pictures are in `tools/fixtures/`.
 
 Tests: `./build.sh run cargo test --release`. The ignored tests need the mock:
 start `python3 tools/mock_ha.py 8123 &`, then
 `DOCKER_ARGS="--network host" ./build.sh run cargo test --release -- --ignored`
-(most of them start their own mock on a free port inside the container).
+(most of them start their own mock on a free port inside the container; the run takes
+about 30 s). Stop the mock in a separate command: `pkill -f "[t]ools/mock_ha"`.
 
 ## Layout
 
@@ -58,6 +65,9 @@ start `python3 tools/mock_ha.py 8123 &`, then
 - `src/icons.rs` — `mdi:` name lookup; `src/text.rs` — text and icon glyphs via fontdue
 - `src/shapes.rs` — rounded rectangles; `src/theme.rs` — sizes and colours
 - `src/list_view.rs` — flat entity list, shown when `layout_url` is not set
+- `src/camera_view.rs` — camera view: state, fit rectangle, texture and drawing;
+  `src/camera.rs` — camera frame source on its own thread (MJPEG stream, snapshot
+  fallback, JPEG decoding with zune-jpeg); `src/mjpeg.rs` — multipart parser (pure)
 - `src/config.rs` — `config.json` (next to the binary, or `$HHHA_CONFIG`)
 - `custom_components/hhha/` — Home Assistant integration (Python): `store.py`
   (layout revisions), `validation.py` (same rules as `src/layout.rs`), `http.py`

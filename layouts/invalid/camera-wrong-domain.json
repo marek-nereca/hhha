@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "camera",
+      "entity": "light.kitchen"
+    }
+  ]
+}
