@@ -112,6 +112,11 @@ Without `layout_url` (flat list):
 If something does not work, the log is `hhha.txt` in the firmware's logs
 folder (`.userdata/tg5040/logs/`).
 
+## Licence
+
+hhha is released under the MIT licence (see `LICENSE`). The bundled fonts keep
+their own licences:
+
 The bundled text font is DejaVu Sans (see `assets/DejaVuSans-LICENSE.txt`).
 The tile icons come from the bundled Material Design Icons webfont by
 Pictogrammers (`@mdi/font`, Apache 2.0; see
