@@ -97,11 +97,26 @@ fn tile<'a>(item: &'a Item, states: &HashMap<&str, &'a Entity>, loaded: bool) ->
     };
     // A sensor's value with its unit, e.g. `21.4 °C`.
     let unit = known.and_then(|e| e.unit.as_deref()).filter(|unit| !unit.is_empty());
+    let is_sensor = matches!(item, Item::Sensor { .. });
+    let state = if is_sensor { rounded(&state) } else { state };
     let state = match unit {
-        Some(unit) if matches!(item, Item::Sensor { .. }) && look != Look::Dimmed => format!("{state} {unit}"),
+        Some(unit) if is_sensor && look != Look::Dimmed => format!("{state} {unit}"),
         _ => state,
     };
     Tile { name, state, look }
+}
+
+/// A decimal number rounded to one decimal place, without a trailing `.0`
+/// (`28.7266` -> `28.7`, `1309.0` -> `1309`); anything else as it is.
+fn rounded(state: &str) -> String {
+    match state.parse::<f64>() {
+        Ok(value) if state.contains('.') && value.is_finite() => {
+            let text = format!("{value:.1}");
+            let text = text.strip_suffix(".0").unwrap_or(&text);
+            if text == "-0" { "0".to_string() } else { text.to_string() }
+        }
+        _ => state.to_string(),
+    }
 }
 
 /// The icon of `item`: its own, else the entity's in Home Assistant, else the
@@ -382,6 +397,25 @@ mod tests {
         assert_eq!(shown("sensor", "sensor.washer"), "idle");
         assert_eq!(shown("sensor", "sensor.blank_unit"), "7");
         assert_eq!(shown("sensor", "sensor.offline"), "unavailable");
+    }
+
+    #[test]
+    fn sensor_tile_rounds_decimals_to_one_place() {
+        let shown = |state: &str| {
+            let mut entity = entity("sensor.x", "Name", state);
+            entity.unit = Some("°C".into());
+            let entities = [entity];
+            tile(&item(r#"{"type": "sensor", "entity": "sensor.x"}"#), &ha::by_id(&entities), true).state
+        };
+        assert_eq!(shown("28.726654052734375"), "28.7 °C");
+        assert_eq!(shown("36.09466552734375"), "36.1 °C");
+        assert_eq!(shown("1309.0"), "1309 °C");
+        assert_eq!(shown("-0.04"), "0 °C");
+        assert_eq!(shown("-3.25"), "-3.2 °C");
+        // Whole numbers and text are shown as they are.
+        assert_eq!(shown("612"), "612 °C");
+        assert_eq!(shown("idle"), "idle °C");
+        assert_eq!(shown("1.2.3"), "1.2.3 °C");
     }
 
     #[test]
