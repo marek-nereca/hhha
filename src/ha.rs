@@ -11,12 +11,16 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, RecvTimeoutError, Sender},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
 /// Give Home Assistant a moment to apply a service call before re-reading states.
 const SETTLE_DELAY: Duration = Duration::from_millis(300);
+/// After a service call the states are fetched this often, for this long: some
+/// entities (a Hue room group, a cover) report their new state a few seconds late.
+const FAST_POLL_INTERVAL: Duration = Duration::from_secs(1);
+const FAST_POLL_WINDOW: Duration = Duration::from_secs(5);
 /// Overall limit for one layout download; it is not retried automatically.
 const LAYOUT_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -281,6 +285,8 @@ pub fn spawn(cfg: Config, cache_dir: PathBuf) -> (Sender<Cmd>, Receiver<Update>)
         // The entities of the layout in use; `None` while there is no layout.
         let mut wanted: Option<HashSet<String>> = None;
         let mut cmd = Cmd::Reload;
+        // Until then states are fetched every `FAST_POLL_INTERVAL`.
+        let mut fast_until = Instant::now();
         loop {
             // The layout goes first, so tiles can be shown before the states arrive.
             if let Cmd::Reload = cmd {
@@ -302,7 +308,11 @@ pub fn spawn(cfg: Config, cache_dir: PathBuf) -> (Sender<Cmd>, Receiver<Update>)
             if update_tx.send(update).is_err() {
                 break;
             }
-            cmd = match cmd_rx.recv_timeout(POLL_INTERVAL) {
+            if let Cmd::Activate { .. } = cmd {
+                fast_until = Instant::now() + FAST_POLL_WINDOW;
+            }
+            let interval = if Instant::now() < fast_until { FAST_POLL_INTERVAL } else { POLL_INTERVAL };
+            cmd = match cmd_rx.recv_timeout(interval) {
                 Ok(c) => c,
                 Err(RecvTimeoutError::Timeout) => Cmd::Refresh,
                 Err(RecvTimeoutError::Disconnected) => break,

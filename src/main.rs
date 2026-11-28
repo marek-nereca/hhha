@@ -24,6 +24,7 @@ use sdl2::{
 };
 use shapes::Shapes;
 use std::{
+    collections::HashMap,
     env,
     sync::mpsc::Sender,
     time::{Duration, Instant},
@@ -41,6 +42,10 @@ const JOY_MENU: u8 = 8;
 
 const REPEAT_DELAY: Duration = Duration::from_millis(400);
 const REPEAT_INTERVAL: Duration = Duration::from_millis(80);
+/// How long a toggled tile shows the state it was switched to while Home
+/// Assistant still reports the old one (a Hue room group follows its bulbs
+/// late). After that the tile shows what Home Assistant says.
+const EXPECT_WINDOW: Duration = Duration::from_secs(5);
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -99,6 +104,9 @@ struct App {
     loaded: bool,
     /// The risky action waiting for its second A press (BR-02).
     confirm: Confirm,
+    /// Entities just toggled: the state A switched them to, shown at once and
+    /// until Home Assistant reports it or the time given here.
+    expected: HashMap<String, (String, Instant)>,
 }
 
 impl App {
@@ -117,6 +125,7 @@ impl App {
             notice: None,
             loaded: false,
             confirm: Confirm::default(),
+            expected: HashMap::new(),
         }
     }
 
@@ -145,6 +154,7 @@ impl App {
                 // Keep the cursor on the same entity even if the list changed.
                 let current = self.entities.get(self.selected).map(|e| e.id.clone());
                 self.entities = entities;
+                self.keep_expected(Instant::now());
                 if let Some(pos) = current.and_then(|id| self.entities.iter().position(|e| e.id == id)) {
                     self.selected = pos;
                 }
@@ -154,6 +164,7 @@ impl App {
             }
             ha::Update::Error(message) => {
                 self.loaded = true;
+                self.expected.clear();
                 self.error = Some(message);
             }
         }
@@ -184,7 +195,39 @@ impl App {
             }
         }
         let cmd = ha::Cmd::Activate { entity: id.to_owned(), domain: action.domain, service: action.service };
-        tx.is_some_and(|tx| tx.send(cmd).is_ok())
+        let sent = tx.is_some_and(|tx| tx.send(cmd).is_ok());
+        if sent && action.service == "toggle" {
+            self.expect_toggled(id, now);
+        }
+        sent
+    }
+
+    /// Shows the entity `id`, just toggled, as switched over without waiting
+    /// for Home Assistant. Only for plain on/off states.
+    fn expect_toggled(&mut self, id: &str, now: Instant) {
+        let Some(entity) = self.entities.iter_mut().find(|e| e.id == id) else { return };
+        let flipped = match entity.state.as_str() {
+            "on" => "off",
+            "off" => "on",
+            _ => return,
+        };
+        entity.state = flipped.to_string();
+        self.expected.insert(id.to_owned(), (flipped.to_string(), now + EXPECT_WINDOW));
+    }
+
+    /// After new states arrived: an expectation Home Assistant now confirms,
+    /// or whose time is up, is dropped; the others still override the state.
+    fn keep_expected(&mut self, now: Instant) {
+        let entities = &mut self.entities;
+        self.expected.retain(|id, (state, until)| {
+            match entities.iter_mut().find(|e| &e.id == id) {
+                Some(entity) if entity.state != *state && now < *until && matches!(entity.state.as_str(), "on" | "off") => {
+                    entity.state = state.clone();
+                    true
+                }
+                _ => false,
+            }
+        });
     }
 
     /// Carries out one input action at the time `now`; commands for Home
@@ -532,6 +575,46 @@ mod tests {
 
     fn call(entity: &str, domain: &'static str, service: &'static str) -> Vec<(String, &'static str, &'static str)> {
         vec![(entity.to_string(), domain, service)]
+    }
+
+    fn state_of(app: &App, id: &str) -> String {
+        app.entities.iter().find(|e| e.id == id).unwrap().state.clone()
+    }
+
+    #[test]
+    fn toggled_tile_shows_the_new_state_at_once_and_until_home_assistant_agrees() {
+        let mut bench = Bench::tiles(3);
+        let at = |ms| bench.start + Duration::from_millis(ms);
+        let (late, confirmed, never) = (at(1000), at(2000), at(9000));
+        assert_eq!(bench.a(0), call("light.kitchen", "homeassistant", "toggle"));
+        assert_eq!(state_of(&bench.app, "light.kitchen"), "on");
+
+        // Home Assistant still reports the old state: the tile stays switched.
+        bench.app.entities = entities(&STATES);
+        bench.app.keep_expected(late);
+        assert_eq!(state_of(&bench.app, "light.kitchen"), "on");
+
+        // It reports the new one: nothing is expected any more.
+        bench.app.entities = entities(&[("light.kitchen", "on")]);
+        bench.app.keep_expected(confirmed);
+        assert_eq!(state_of(&bench.app, "light.kitchen"), "on");
+        assert!(bench.app.expected.is_empty());
+
+        // A toggle Home Assistant never follows is shown only for a while.
+        assert_eq!(bench.a(3000), call("light.kitchen", "homeassistant", "toggle"));
+        assert_eq!(state_of(&bench.app, "light.kitchen"), "off");
+        bench.app.entities = entities(&[("light.kitchen", "on")]);
+        bench.app.keep_expected(never);
+        assert_eq!(state_of(&bench.app, "light.kitchen"), "on");
+        assert!(bench.app.expected.is_empty());
+    }
+
+    #[test]
+    fn lock_keeps_its_reported_state_until_home_assistant_changes_it() {
+        let mut bench = Bench::tiles(1);
+        assert_eq!(bench.a(0), call("lock.back", "lock", "lock"));
+        assert_eq!(state_of(&bench.app, "lock.back"), "unlocked");
+        assert!(bench.app.expected.is_empty());
     }
 
     #[test]

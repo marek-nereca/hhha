@@ -22,7 +22,7 @@
 3. The header shows the path of the open folder (for example `Home › Ground floor › Kitchen`) and, when a folder has more than 12 items, the page as `n/m`.
 4. The d-pad moves the selection within the grid; moving past the left or right edge, or pressing L1/R1, changes page.
 5. A on a folder tile opens it. B returns to the parent folder with the previously opened tile selected. B at the root exits; MENU exits from anywhere.
-6. A on a control tile performs the action for its domain (BR-01). The tile shows the new state within 2 s of Home Assistant applying it.
+6. A on a control tile performs the action for its domain (BR-01). The tile shows the new state within 2 s of Home Assistant applying it. A toggled tile that is `on` or `off` shows the other state at once; if Home Assistant has not reported that state within 5 s, the tile shows what Home Assistant reports.
 7. A sensor tile shows the entity's state and unit (for example `21.4 °C`, `612 ppm`). A decimal value is rounded to one decimal place and a trailing `.0` is dropped (`28.7266` shows as `28.7`, `1309.0` as `1309`). A does nothing on it.
 8. Tiles of entities in an active state (BR-03) are drawn with the accent background; unavailable or unknown entities are drawn dimmed with the label `unavailable`.
 9. X downloads the layout again and refreshes all states. States also refresh every 5 s.
