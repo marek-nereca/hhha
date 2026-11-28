@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "folder",
+      "name": "Ground floor",
+      "items": [
+        {
+          "type": "control",
+          "entity": "light.kitchen"
+        },
+        {
+          "type": "folder",
+          "items": []
+        }
+      ]
+    }
+  ]
+}

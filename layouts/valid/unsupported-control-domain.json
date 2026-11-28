@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "control",
+      "entity": "sensor.x"
+    },
+    {
+      "type": "sensor",
+      "entity": "sensor.x"
+    }
+  ]
+}

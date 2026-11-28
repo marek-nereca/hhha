@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "folder",
+      "name": "Level 1",
+      "items": [
+        {
+          "type": "folder",
+          "name": "Level 2",
+          "items": [
+            {
+              "type": "folder",
+              "name": "Level 3",
+              "items": [
+                {
+                  "type": "folder",
+                  "name": "Level 4",
+                  "items": [
+                    {
+                      "type": "folder",
+                      "name": "Level 5",
+                      "items": [
+                        {
+                          "type": "folder",
+                          "name": "Level 6",
+                          "items": [
+                            {
+                              "type": "folder",
+                              "name": "Level 7",
+                              "items": [
+                                {
+                                  "type": "folder",
+                                  "name": "Level 8",
+                                  "items": [
+                                    {
+                                      "type": "control",
+                                      "entity": "light.kitchen"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,9 @@
 #   ./build.sh log     print hhha's log from the Brick
 #   ./build.sh shot [out.png]  screenshot of the Brick's screen (default target/shot.png)
 #   ./build.sh run ... run a command in the build container (e.g. run cargo test)
+#   ./build.sh ha-image  build the test image for the Home Assistant integration
+#                        (ha/Dockerfile; once, or after it changes)
+#   ./build.sh ha-test [pytest args]  run the integration's tests (ha/tests)
 #
 # deploy/log read the SSH target (e.g. root@brick.example) from $HHHA_DEVICE
 # or from the untracked file .device.
@@ -19,6 +22,7 @@ cd "$(dirname "$0")"
 IMAGE=hhha-build
 PLATFORM=linux/arm64
 PAK=dist/HHHA.pak
+HA_IMAGE=hhha-ha-test
 
 in_docker() {
     # DOCKER_ARGS: extra `docker run` flags, e.g. "--network host -e FOO=bar".
@@ -28,6 +32,17 @@ in_docker() {
         -v "$PWD":/work -w /work \
         -e CARGO_HOME=/work/.cargo-home \
         ${DOCKER_ARGS:-} "$IMAGE" "$@"
+}
+
+# The repo is mounted read-only and pytest keeps no cache, so a test run
+# leaves no files behind.
+in_ha_docker() {
+    # shellcheck disable=SC2086
+    docker run --rm \
+        --user "$(id -u):$(id -g)" \
+        -v "$PWD":/work:ro -w /work \
+        -e HOME=/tmp -e PYTHONPATH=/work -e PYTHONDONTWRITEBYTECODE=1 \
+        ${DOCKER_ARGS:-} "$HA_IMAGE" "$@"
 }
 
 device() {
@@ -82,5 +97,7 @@ case "${1:-build}" in
         echo "Saved $out (${width}x${height})"
         ;;
     run) shift; in_docker "$@" ;;
-    *) echo "usage: $0 {image|build|check|pak|deploy|log|shot [out.png]|run <cmd>}" >&2; exit 2 ;;
+    ha-image) docker build -t "$HA_IMAGE" ha ;;
+    ha-test) shift; in_ha_docker python -m pytest -c ha/pytest.ini ha/tests "$@" ;;
+    *) echo "usage: $0 {image|build|check|pak|deploy|log|shot [out.png]|run <cmd>|ha-image|ha-test [pytest args]}" >&2; exit 2 ;;
 esac

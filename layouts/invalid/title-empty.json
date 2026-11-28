@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "title": "",
+  "items": [
+    {
+      "type": "control",
+      "entity": "light.kitchen"
+    }
+  ]
+}

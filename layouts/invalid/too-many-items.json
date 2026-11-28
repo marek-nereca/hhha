@@ -1,0 +1,809 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "control",
+      "entity": "light.lamp_1"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_2"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_3"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_4"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_5"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_6"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_7"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_8"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_9"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_10"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_11"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_12"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_13"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_14"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_15"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_16"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_17"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_18"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_19"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_20"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_21"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_22"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_23"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_24"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_25"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_26"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_27"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_28"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_29"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_30"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_31"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_32"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_33"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_34"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_35"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_36"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_37"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_38"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_39"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_40"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_41"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_42"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_43"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_44"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_45"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_46"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_47"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_48"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_49"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_50"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_51"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_52"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_53"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_54"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_55"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_56"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_57"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_58"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_59"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_60"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_61"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_62"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_63"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_64"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_65"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_66"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_67"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_68"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_69"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_70"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_71"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_72"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_73"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_74"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_75"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_76"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_77"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_78"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_79"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_80"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_81"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_82"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_83"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_84"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_85"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_86"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_87"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_88"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_89"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_90"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_91"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_92"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_93"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_94"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_95"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_96"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_97"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_98"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_99"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_100"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_101"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_102"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_103"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_104"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_105"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_106"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_107"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_108"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_109"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_110"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_111"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_112"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_113"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_114"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_115"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_116"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_117"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_118"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_119"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_120"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_121"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_122"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_123"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_124"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_125"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_126"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_127"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_128"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_129"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_130"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_131"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_132"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_133"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_134"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_135"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_136"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_137"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_138"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_139"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_140"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_141"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_142"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_143"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_144"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_145"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_146"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_147"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_148"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_149"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_150"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_151"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_152"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_153"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_154"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_155"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_156"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_157"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_158"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_159"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_160"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_161"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_162"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_163"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_164"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_165"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_166"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_167"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_168"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_169"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_170"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_171"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_172"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_173"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_174"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_175"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_176"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_177"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_178"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_179"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_180"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_181"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_182"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_183"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_184"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_185"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_186"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_187"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_188"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_189"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_190"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_191"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_192"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_193"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_194"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_195"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_196"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_197"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_198"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_199"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_200"
+    },
+    {
+      "type": "control",
+      "entity": "light.lamp_201"
+    }
+  ]
+}

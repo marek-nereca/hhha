@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "control",
+      "name": "Kitchen light"
+    }
+  ]
+}

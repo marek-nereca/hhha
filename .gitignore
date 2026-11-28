@@ -7,3 +7,8 @@ config.json
 .device
 # Local test config; may hold a real token.
 dev-config.json
+# Layout cache written next to the config file during dev runs.
+layout.cache.json
+# Python caches (Home Assistant integration and its tests).
+__pycache__/
+.pytest_cache/

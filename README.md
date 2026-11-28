@@ -21,13 +21,85 @@ Requires only Docker.
    - `token` — a long-lived access token (Home Assistant → your profile →
      Security → Long-lived access tokens).
    - `domains` — optional; which entity types to show, in display order.
+   - `layout_url` — optional; where the tile layout is downloaded from. Either
+     a full `http://` / `https://` URL, or a path starting with `/`, which is
+     taken relative to `url` (recommended: `/api/hhha/layout`). Without it the
+     flat entity list is shown.
 3. Connect the Brick to Wi-Fi and start HHHA from the Tools menu. If HHHA is
    not listed, power the Brick off fully and boot it again; a newly added pak
    does not show up after only waking from sleep.
 
 Updating by unzipping a new build over the old one keeps your `config.json`.
 
+## Home Assistant integration
+
+`custom_components/hhha` is a Home Assistant custom integration that stores
+the tile layout (the 10 most recent revisions) and serves the current one at
+`GET /api/hhha/layout` to callers with a valid access token. Install it by
+adding this repository to HACS as a custom repository, or by copying
+`custom_components/hhha` into the `custom_components` folder of your Home
+Assistant configuration; restart Home Assistant and add "Handheld Home
+Assistant" under Settings → Devices & services. Then set `layout_url` to
+`/api/hhha/layout` in the handheld's `config.json`.
+
+Its tests run in their own Docker image:
+
+    ./build.sh ha-image   # once, and again when ha/Dockerfile changes
+    ./build.sh ha-test
+
+## Editing the layout with Claude
+
+The integration has no editor and ships no MCP server of its own. It adds five
+tools (`list_entities`, `get_layout`, `validate_layout`, `set_layout`,
+`restore_layout`) to Home Assistant as the tool API "HHHA layout", and Home
+Assistant's official
+[Model Context Protocol Server](https://www.home-assistant.io/integrations/mcp_server)
+integration hands them to Claude or any other MCP client. Nothing has to be
+installed on the client: the tools describe the layout format themselves. The
+same description is in
+[`custom_components/hhha/format.md`](custom_components/hhha/format.md).
+
+1. Install the integration and add "Handheld Home Assistant" as described
+   above.
+2. Add the "Model Context Protocol Server" integration (Settings → Devices &
+   services), open its settings (Configure) and select "HHHA layout" in the
+   list of LLM APIs. Leaving "All LLM APIs" switched on works too; the tools
+   are then listed with a prefix, as `hhha-layout__set_layout` and so on.
+3. Connect the client to Home Assistant's MCP endpoint,
+   `http(s)://<home-assistant>/api/mcp`, signing in as an administrator or
+   with a long-lived access token of one. `/api/mcp/hhha` is the same endpoint
+   limited to these five tools, whatever is selected in step 2. For example,
+   with Claude Code:
+
+       claude mcp add --transport http hhha http://<home-assistant>:8123/api/mcp/hhha \
+         --header "Authorization: Bearer <token>"
+
+4. On the handheld, set `layout_url` to `/api/hhha/layout` in `config.json`.
+
+Then ask for what you want, for example "put the kitchen lights and the CO2
+sensor in a Kitchen folder on my handheld". Press X on the handheld to load the
+saved layout. Home Assistant keeps the 10 most recent revisions, so "undo that"
+works as well. The client can reach the tools only where it can reach Home
+Assistant.
+
 ## Controls
+
+With a layout (tiles):
+
+| Button       | Action                                             |
+|--------------|----------------------------------------------------|
+| D-pad        | Move selection; past the left or right edge: page  |
+| L1/R1        | Previous / next page                               |
+| A            | Open folder / toggle or run                        |
+| B            | Back to the parent folder; exit at the top         |
+| X            | Reload the layout and refresh                      |
+| MENU         | Exit                                               |
+
+Unlocking a lock and opening a cover need a second A within 3 s (the footer
+says `Press A again to unlock` / `open`); anything else cancels. Locking and
+closing happen at once. Sensor tiles show the value and its unit.
+
+Without `layout_url` (flat list):
 
 | Button       | Action                  |
 |--------------|-------------------------|
@@ -40,4 +112,8 @@ Updating by unzipping a new build over the old one keeps your `config.json`.
 If something does not work, the log is `hhha.txt` in the firmware's logs
 folder (`.userdata/tg5040/logs/`).
 
-The bundled font is DejaVu Sans (see `assets/DejaVuSans-LICENSE.txt`).
+The bundled text font is DejaVu Sans (see `assets/DejaVuSans-LICENSE.txt`).
+The tile icons come from the bundled Material Design Icons webfont by
+Pictogrammers (`@mdi/font`, Apache 2.0; see
+`assets/MaterialDesignIcons-LICENSE.txt`). `tools/gen_mdi_codepoints.py`
+rebuilds the name table `assets/mdi-codepoints.txt` when the font is upgraded.

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "camera",
+      "entity": "camera.front_door"
+    },
+    {
+      "type": "control",
+      "entity": "light.kitchen"
+    }
+  ]
+}

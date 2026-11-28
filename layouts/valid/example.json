@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "folder",
+      "name": "Ground floor",
+      "icon": "mdi:home-floor-0",
+      "items": [
+        {
+          "type": "folder",
+          "name": "Kitchen",
+          "items": [
+            {
+              "type": "control",
+              "entity": "light.kitchen"
+            },
+            {
+              "type": "control",
+              "entity": "scene.cooking",
+              "name": "Cooking"
+            },
+            {
+              "type": "sensor",
+              "entity": "sensor.kitchen_co2",
+              "name": "CO2"
+            }
+          ]
+        },
+        {
+          "type": "control",
+          "entity": "lock.front_door"
+        }
+      ]
+    }
+  ]
+}

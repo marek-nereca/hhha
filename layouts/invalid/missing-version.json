@@ -1,0 +1,8 @@
+{
+  "items": [
+    {
+      "type": "control",
+      "entity": "light.kitchen"
+    }
+  ]
+}

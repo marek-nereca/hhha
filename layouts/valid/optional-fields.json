@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "title": "My house",
+  "items": [
+    {
+      "type": "folder",
+      "name": "Kitchen",
+      "icon": "mdi:silverware-fork-knife",
+      "items": [
+        {
+          "type": "control",
+          "entity": "light.kitchen",
+          "name": "Ceiling",
+          "icon": "mdi:ceiling-light"
+        },
+        {
+          "type": "sensor",
+          "entity": "sensor.kitchen_co2",
+          "name": "CO2",
+          "icon": "mdi:molecule-co2"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "type": "folder",
+      "name": "Lights",
+      "items": [
+        {
+          "type": "control",
+          "entity": "light.lamp_1"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_2"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_3"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_4"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_5"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_6"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_7"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_8"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_9"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_10"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_11"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_12"
+        },
+        {
+          "type": "control",
+          "entity": "light.lamp_13"
+        }
+      ]
+    }
+  ]
+}

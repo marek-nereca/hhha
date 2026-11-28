@@ -17,6 +17,9 @@ The host has only Docker (no Rust, no make); everything runs through `./build.sh
 - `./build.sh shot [out.png]` — screenshot of whatever the Brick is displaying
   (reads `/dev/fb0` over SSH; default `target/shot.png`). Use this to verify
   UI changes on the real device.
+- `./build.sh ha-image` — build the `hhha-ha-test` Docker image for the Home Assistant
+  integration tests (once, or after `ha/Dockerfile` changes)
+- `./build.sh ha-test` — run the integration's tests (`ha/tests`, pytest)
 - `./build.sh run <cmd>` — run any command in the build container;
   `DOCKER_ARGS` adds `docker run` flags
 
@@ -25,22 +28,47 @@ The host has only Docker (no Rust, no make); everything runs through `./build.sh
 This machine is headless. To see the UI, run against the mock server with the
 dummy video driver and have the app dump one frame (BMP) and exit:
 
-    python3 tools/mock_ha.py 8123 &
+    python3 tools/mock_ha.py 8123 --layout layouts/valid/house.json &
     DOCKER_ARGS="--network host -e SDL_VIDEODRIVER=dummy \
-      -e HHHA_CONFIG=/work/dev-config.json -e HHHA_SCREENSHOT=/work/target/shot.bmp" \
+      -e HHHA_CONFIG=/work/target/dev-config.json \
+      -e HHHA_SCREENSHOT=/work/target/shot.bmp -e HHHA_KEYS=a,down,a" \
       ./build.sh run ./target/release/hhha
 
-(`dev-config.json`: `{"url":"http://127.0.0.1:8123","token":"x"}`; convert the
-BMP to PNG to view it.) With the mock running,
+- `target/dev-config.json`: `{"url":"http://127.0.0.1:8123","token":"x","layout_url":"/api/hhha/layout"}`
+  (leave `layout_url` out to get the flat list). Keep scratch files under `target/`.
+- `HHHA_KEYS` replays inputs before the capture (see the comment next to
+  `HHHA_SCREENSHOT` in `src/main.rs`), so any screen in the tree can be captured.
+- Convert the BMP to PNG to view it; earlier captures are in `target/shots/`.
+- `mock_ha.py --layout FILE` serves a layout at `/api/hhha/layout` (404 without it);
+  `--record-headers FILE` logs which requests carried `Authorization`.
+
+Tests: `./build.sh run cargo test --release`. The ignored tests need the mock:
+start `python3 tools/mock_ha.py 8123 &`, then
 `DOCKER_ARGS="--network host" ./build.sh run cargo test --release -- --ignored`
-exercises the fetch + toggle path.
+(most of them start their own mock on a free port inside the container).
 
 ## Layout
 
-- `src/main.rs` — SDL setup, input mapping, event loop, drawing
-- `src/ha.rs` — Home Assistant REST client on a worker thread (mpsc channels)
-- `src/text.rs` — text rendering via fontdue with the font embedded in the binary
+- `src/main.rs` — SDL setup, input mapping, event loop; picks tile view or flat list
+- `src/ha.rs` — Home Assistant REST client on a worker thread: states, service
+  calls, layout download (same-origin auth) and reload
+- `src/layout.rs` — layout model and validation (`parse`); `src/cache.rs` — `layout.cache.json`
+- `src/nav.rs` — folder navigation and paging (pure); `src/tile_view.rs` — tile grid drawing
+- `src/action.rs` — action per domain (BR-01) and the unlock/open confirmation (BR-02)
+- `src/icons.rs` — `mdi:` name lookup; `src/text.rs` — text and icon glyphs via fontdue
+- `src/shapes.rs` — rounded rectangles; `src/theme.rs` — sizes and colours
+- `src/list_view.rs` — flat entity list, shown when `layout_url` is not set
 - `src/config.rs` — `config.json` (next to the binary, or `$HHHA_CONFIG`)
+- `custom_components/hhha/` — Home Assistant integration (Python): `store.py`
+  (layout revisions), `validation.py` (same rules as `src/layout.rs`), `http.py`
+  (`GET /api/hhha/layout`), `llm_api.py` + `tools.py` (the five editing tools exposed
+  through HA's MCP Server integration), `format.md` (format text returned to agents)
+- `ha/` — its test setup: `Dockerfile` (pins pytest-homeassistant-custom-component,
+  i.e. the Home Assistant version) and `tests/`
+- `layouts/` — example layouts, valid and invalid; the shared contract between the
+  handheld's validation and the Home Assistant integration (see `layouts/README.md`)
+- `assets/` — embedded fonts (DejaVu Sans, Material Design Icons) and
+  `mdi-codepoints.txt`, regenerated with `tools/gen_mdi_codepoints.py`
 - `pak/` — files shipped in the pak (`launch.sh`, `config.example.json`)
 
 ## Device constraints

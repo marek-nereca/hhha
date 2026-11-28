@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "title": "Home",
+  "items": [
+    {
+      "type": "folder",
+      "name": "Ground floor",
+      "icon": "mdi:home-floor-0",
+      "items": [
+        {
+          "type": "folder",
+          "name": "Living room",
+          "icon": "mdi:sofa",
+          "items": [
+            { "type": "control", "entity": "light.living_room" },
+            { "type": "control", "entity": "scene.movie_night", "icon": "mdi:movie-open" },
+            { "type": "control", "entity": "input_boolean.guest_mode" }
+          ]
+        },
+        {
+          "type": "folder",
+          "name": "Kitchen",
+          "icon": "mdi:silverware-fork-knife",
+          "items": [
+            { "type": "control", "entity": "light.kitchen", "name": "Ceiling" },
+            { "type": "control", "entity": "switch.coffee_machine" },
+            {
+              "type": "folder",
+              "name": "Pantry",
+              "items": [
+                { "type": "control", "entity": "light.pantry", "name": "Pantry light" }
+              ]
+            }
+          ]
+        },
+        { "type": "control", "entity": "fan.office" },
+        {
+          "type": "folder",
+          "name": "Hallway",
+          "icon": "mdi:door",
+          "items": [
+            { "type": "control", "entity": "lock.hallway_door" },
+            { "type": "control", "entity": "cover.hallway_blind", "name": "Blind" },
+            { "type": "control", "entity": "button.doorbell" },
+            { "type": "sensor", "entity": "sensor.hallway_temperature", "name": "Temperature", "icon": "mdi:thermometer" },
+            { "type": "sensor", "entity": "sensor.hallway_co2", "name": "CO2", "icon": "mdi:molecule-co2" },
+            { "type": "sensor", "entity": "sensor.washing_machine", "icon": "mdi:washing-machine" },
+            { "type": "sensor", "entity": "sensor.hallway_humidity", "name": "Humidity" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "First floor",
+      "icon": "mdi:home-floor-1",
+      "items": [
+        { "type": "control", "entity": "light.bedroom" },
+        { "type": "control", "entity": "script.good_night" }
+      ]
+    },
+    {
+      "type": "folder",
+      "name": "Garden and garage",
+      "icon": "mdi:flower",
+      "items": [
+        { "type": "control", "entity": "cover.garage" },
+        { "type": "control", "entity": "switch.garden_pump" },
+        { "type": "sensor", "entity": "sensor.outdoor_temperature", "name": "Outside" }
+      ]
+    },
+    { "type": "folder", "name": "Attic", "items": [] },
+    { "type": "control", "entity": "light.living_room" },
+    { "type": "control", "entity": "light.bedroom" },
+    { "type": "control", "entity": "switch.coffee_machine" },
+    { "type": "control", "entity": "switch.garden_pump" },
+    { "type": "control", "entity": "cover.garage", "icon": "mdi:garage" },
+    { "type": "control", "entity": "scene.movie_night" },
+    { "type": "sensor", "entity": "sensor.outdoor_temperature" }
+  ]
+}
