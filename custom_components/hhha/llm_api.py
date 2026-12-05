@@ -10,12 +10,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import override
 
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import llm
 
 from .const import LLM_API_ID, LLM_API_NAME
 from .store import LayoutStore
-from .tools import build_tools, load_format
+from .tools import build_tools
 
 API_PROMPT = (
     "These tools edit the layout of the hhha handheld remote for Home"
@@ -56,11 +56,11 @@ class HhhaAPI(llm.API):
         )
 
 
-async def async_register_llm_api(
-    hass: HomeAssistant, store: LayoutStore
+@callback
+def async_register_llm_api(
+    hass: HomeAssistant, store: LayoutStore, format_text: str
 ) -> CALLBACK_TYPE:
     """Register the API and return a callback that unregisters it."""
-    format_text = await hass.async_add_executor_job(load_format)
     return llm.async_register_api(
         hass,
         HhhaAPI(

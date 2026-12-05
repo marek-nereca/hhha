@@ -133,6 +133,43 @@
 
 ---
 
+### F-04: Layout access from any Home Assistant client
+
+**Actor**: An AI agent connected to Home Assistant by any route (the official MCP Server integration, the community ha-mcp server, or any client that can call services); the handheld as reader
+**Preconditions**: The `hhha` integration is installed and set up
+**Trigger**: An agent lists or calls a `hhha.*` service, searches entities, or calls a §4.2 tool
+
+**Behavior**:
+1. The integration registers the services `hhha.list_entities`, `hhha.get_layout`, `hhha.validate_layout`, `hhha.set_layout` and `hhha.restore_layout` (§4.3). They take the same arguments and return, as service response data, the same objects as the §4.2 tools.
+2. The tools and the services share one implementation (BR-08). A save through either one creates the next revision in the same history (§3.4), and either one can restore it.
+3. Every service description starts with what hhha is ("Layout of the hhha handheld remote (Handheld Home Assistant): a tree of folders shown as tiles on a TrimUI Brick"), then says what the service does and that `hhha.get_layout` returns the full format description. Every field has a description.
+4. The integration creates a device named `Handheld Home Assistant` with one sensor, `sensor.hhha_layout`, named `Handheld Home Assistant layout` (§3.5). Its state is the current revision; its attributes give the time of the last save, item and folder counts, and a `how_to_edit` text naming the services and the MCP tools.
+5. The sensor updates within 1 s after a save or restore made through either route.
+6. Users of the official MCP Server see the same five tools, with the same names, descriptions and results. The handheld and `GET /api/hhha/layout` do not change.
+7. The README opens with what the integration is and is not (no editor, no settings screen, no device entities besides the status sensor), how the layout is edited, and the two ways an agent reaches it. `AGENTS.md` at the repo root is a short guide for AI coding sessions working on the code.
+
+**Alternative flows**:
+- No layout saved → the sensor's state is `unknown`; `hhha.get_layout` returns the same `No layout saved` result as the tool (ERR-04), including `format`.
+- `hhha.restore_layout` with a revision that is not kept → same result as the tool (ERR-05); nothing changes.
+- `hhha.set_layout` with format errors → `{saved: false, errors, warnings}` as response data; nothing is saved (BR-05).
+- `hhha.set_layout` or `hhha.restore_layout` called without asking for a response → the save still happens. The read services refuse to run unless a response is requested.
+
+**Postconditions**:
+- After a save or restore through either route, `GET /api/hhha/layout`, the tool `get_layout`, the service `hhha.get_layout` and `sensor.hhha_layout` all report the same revision.
+
+**Acceptance Criteria**:
+- [x] Home Assistant's service list contains the five `hhha.*` services, each with a description that names hhha and the handheld, and a description for every field.
+- [x] For the same input, each service returns the same JSON as its §4.2 tool, checked for the §3.3 example layout, the invalid layouts in `layouts/invalid/`, an unknown entity, no saved layout, and an unknown revision.
+- [x] A layout saved with the tool `set_layout` can be read with `hhha.get_layout` at the same revision and restored with `hhha.restore_layout`, and the reverse.
+- [x] After setup, `sensor.hhha_layout` exists on the device `Handheld Home Assistant`; its state is `unknown` before the first save, equals the current revision within 1 s of every save or restore, and keeps its value across a Home Assistant restart.
+- [x] An entity search for `hhha` and one for `Handheld Home Assistant` both return `sensor.hhha_layout`.
+- [x] The existing §4.2 tool tests and §4.1 endpoint tests pass with unchanged assertions.
+- [x] In a Claude session connected only through ha-mcp, "put the kitchen lights in a Kitchen folder on my handheld" saves a new revision and pressing X on the handheld shows the folder; "undo that" restores the previous revision.
+- [x] The same two requests succeed in a session connected only through the official MCP Server.
+- [x] The README's first section states what the integration is and is not, how the layout is edited, and both access routes; `AGENTS.md` exists at the repo root and links to `CLAUDE.md` for commands and rules.
+
+---
+
 ## 3. Data Model
 
 ### 3.1 Entity: Config (`config.json`)
@@ -203,6 +240,21 @@ Validation: on the handheld, after every download and before the cache is writte
 
 ---
 
+### 3.5 Entity: Layout status sensor (`sensor.hhha_layout`)
+
+| Field | Type | Nullable | Constraints | Default |
+|-------|------|----------|-------------|---------|
+| state | integer | Yes | current revision (§3.4); `unknown` when none is saved | `unknown` |
+| saved_at | timestamp (UTC) | Yes | `saved_at` of the current revision | null |
+| items | integer | Yes | number of items in the layout, at all levels | null |
+| folders | integer | Yes | number of folder items | null |
+| how_to_edit | string | No | names the `hhha.*` services and the MCP Server tools; says that `hhha.get_layout` returns the format | fixed text |
+
+**Invariants**:
+- It holds no layout content; the layout is read with `hhha.get_layout`, keeping large attributes out of the recorder.
+
+---
+
 ## 4. API Specification
 
 ### 4.1 GET /api/hhha/layout
@@ -236,6 +288,20 @@ Each error and warning is `{path, message}`.
 
 ---
 
+### 4.3 Home Assistant services (domain `hhha`)
+
+| Service | Fields | Response | Saves |
+|---------|--------|----------|-------|
+| `hhha.list_entities` | `domain?`, `area?` | as tool `list_entities` | No (response required) |
+| `hhha.get_layout` | — | as tool `get_layout` | No (response required) |
+| `hhha.validate_layout` | `layout` (object or JSON string) | as tool `validate_layout` | No (response required) |
+| `hhha.set_layout` | `layout` (object or JSON string) | as tool `set_layout` | Yes (response optional) |
+| `hhha.restore_layout` | `revision` | as tool `restore_layout` | Yes (response optional) |
+
+**Auth**: any authenticated Home Assistant user, the same as the tools.
+
+---
+
 ## 5. Business Rules
 
 | ID | Rule | Enforced In |
@@ -247,6 +313,7 @@ Each error and warning is `{path, message}`.
 | BR-05 | A layout with any format error is never stored. | HA integration |
 | BR-06 | An unknown entity is a warning and never blocks a save. | HA integration |
 | BR-07 | The handheld and the integration accept exactly the same set of layouts. | Shared example layouts run by both test suites |
+| BR-08 | The §4.2 tools and the §4.3 services run the same code: same validation, same revision history, same results. | HA integration (one implementation, both registered) |
 
 ---
 
@@ -254,9 +321,9 @@ Each error and warning is `{path, message}`.
 
 | ID | Constraint | Rationale |
 |----|------------|-----------|
-| SC-01 | The project ships no MCP server of its own; agent access goes through Home Assistant's official MCP Server integration. | Agreed design; one less service to run and secure |
+| SC-01 | The project ships no MCP server of its own; agents reach the layout through Home Assistant, via the official MCP Server integration (§4.2) or the integration's services (§4.3). | One less service to run and secure; works with any Home Assistant client |
 | SC-02 | One layout per Home Assistant installation in v1. | Scope |
-| SC-03 | Editing must work with no skill or plugin installed on the client; tool descriptions, `get_layout`'s format text and validation errors carry all needed knowledge. | Works from any MCP client; nothing to keep in sync |
+| SC-03 | Editing must work with no skill or plugin installed on the client; tool and service descriptions, `get_layout`'s format text and validation errors carry all needed knowledge. | Works from any client; nothing to keep in sync |
 | SC-04 | The camera view shows JPEG frames only; no HLS or WebRTC video and no audio. | A video decoder would break the rule that the binary depends only on libSDL2 and glibc |
 | SC-05 | Camera frames are requested only while a camera view is open. | Battery |
 
@@ -297,6 +364,16 @@ Each error and warning is `{path, message}`.
 
 ---
 
+### 9.4 Home Assistant service API
+
+| Property | Value |
+|----------|-------|
+| Auth method | Home Assistant's own |
+| Data exchanged | §4.3 services with response data; clients such as ha-mcp list them (with descriptions) and call them with a response requested |
+| Failure behavior | A client that cannot read service responses can still save but cannot read the layout; the MCP Server route remains |
+
+---
+
 ## 10. Error Catalog
 
 | ID | Trigger | System Behavior | User-Visible Message |
@@ -319,4 +396,5 @@ Each error and warning is `{path, message}`.
 | Folder | An item that contains other items (a floor, a room, any group) |
 | Layout | The JSON document describing the folder tree shown on the handheld |
 | Sensor | An item that only displays one entity's state |
+| Status sensor | `sensor.hhha_layout`: shows the current layout revision so the integration is visible and searchable in Home Assistant |
 | Tile | The rounded rectangle representing one item in the grid |

@@ -403,6 +403,8 @@ async def test_restore_before_any_save_is_err_05(
 async def house(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """A few entities joined to areas and floors in different ways."""
     assert await async_setup_component(hass, "homeassistant", {})
+    # Only the entities below: leave out hhha's own status sensor.
+    hass.states.async_remove("sensor.hhha_layout")
     floor = fr.async_get(hass).async_create("Ground floor")
     areas = ar.async_get(hass)
     kitchen = areas.async_create("Kitchen", floor_id=floor.floor_id)

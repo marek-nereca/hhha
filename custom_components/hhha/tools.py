@@ -6,30 +6,21 @@ the validation messages are all a client model knows about the layout (SC-03).
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from typing import Any, override
+from typing import override
 
 import probatio
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import (
-    area_registry as ar,
-    device_registry as dr,
-    entity_registry as er,
-    floor_registry as fr,
-    llm,
-)
-from homeassistant.util.json import JsonObjectType
+from homeassistant.helpers import llm
 
+from . import operations
 from .const import DOMAIN, MAX_REVISIONS
+from .operations import ERROR_NO_LAYOUT, ERROR_REVISION
 from .store import LayoutStore
-from .validation import CONTROL_DOMAINS, Issue, validate
+from .validation import CONTROL_DOMAINS
 
 FORMAT_PATH = Path(__file__).with_name("format.md")
-
-ERROR_NO_LAYOUT = "No layout saved"
-ERROR_REVISION = "Revision {} is not available"
 
 _READ_ONLY = llm.ToolAnnotations(
     read_only=True, destructive=False, idempotent=True, open_world=False
@@ -51,36 +42,9 @@ def load_format() -> str:
     return FORMAT_PATH.read_text(encoding="utf-8")
 
 
-def _error(message: str, **extra: Any) -> llm.ToolResult:
-    """A failed call: MCP clients get it as an error result with this JSON."""
-    return llm.ToolResult(data={"error": message, **extra}, error=True)
-
-
-def _decode_layout(value: Any) -> tuple[Any, list[Issue]]:
-    """Return the layout and, when it is a string that is not JSON, the error.
-
-    Some clients send the object as a JSON string; it is parsed.
-    """
-    if not isinstance(value, str):
-        return value, []
-    try:
-        return json.loads(value), []
-    except ValueError as err:
-        return None, [Issue(path="layout", message=f"is not valid JSON: {err}")]
-
-
-def _known_entities(hass: HomeAssistant) -> set[str]:
-    """Every entity id Home Assistant knows: with a state or registered."""
-    return set(hass.states.async_entity_ids()) | set(er.async_get(hass).entities)
-
-
-def _check(hass: HomeAssistant, value: Any) -> tuple[Any, list[Issue], list[Issue]]:
-    """Decode and validate a `layout` argument: (layout, errors, warnings)."""
-    layout, errors = _decode_layout(value)
-    if errors:
-        return None, errors, []
-    errors, warnings = validate(layout, _known_entities(hass))
-    return layout, errors, warnings
+def _result(result: operations.Result) -> llm.ToolResult:
+    """The operation's result as a tool result; MCP clients see `error`."""
+    return llm.ToolResult(data=result.data, error=result.error)
 
 
 class _HhhaTool(llm.Tool):
@@ -139,48 +103,11 @@ class ListEntitiesTool(_HhhaTool):
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
         args = self.parameters(tool_input.tool_args)
-        domain: str | None = args.get("domain")
-        wanted_area = args.get("area")
-        wanted_area = wanted_area.strip().casefold() if wanted_area else None
-
-        entities = er.async_get(hass)
-        devices = dr.async_get(hass)
-        areas = ar.async_get(hass)
-        floors = fr.async_get(hass)
-
-        result: list[JsonObjectType] = []
-        for state in sorted(hass.states.async_all(), key=lambda s: s.entity_id):
-            if domain and state.domain != domain.strip().lower():
-                continue
-            # An entity without an area of its own is in its device's area.
-            area_id = None
-            if entry := entities.async_get(state.entity_id):
-                area_id = entry.area_id
-                if area_id is None and entry.device_id:
-                    device = devices.async_get(entry.device_id)
-                    area_id = device.area_id if device else None
-            area = areas.async_get_area(area_id) if area_id else None
-            floor = (
-                floors.async_get_floor(area.floor_id)
-                if area and area.floor_id
-                else None
+        return _result(
+            await operations.list_entities(
+                hass, domain=args.get("domain"), area=args.get("area")
             )
-            if wanted_area and (
-                area is None
-                or wanted_area not in (area.name.casefold(), area.id.casefold())
-            ):
-                continue
-            result.append(
-                {
-                    "entity_id": state.entity_id,
-                    "name": state.name,
-                    "domain": state.domain,
-                    "area": area.name if area else None,
-                    "floor": floor.name if floor else None,
-                    "unit": state.attributes.get("unit_of_measurement"),
-                }
-            )
-        return llm.ToolResult(data={"entities": result})
+        )
 
 
 class GetLayoutTool(_HhhaTool):
@@ -208,16 +135,7 @@ class GetLayoutTool(_HhhaTool):
         tool_input: llm.ToolInput,
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
-        current = self.store.current()
-        if current is None:
-            return _error(ERROR_NO_LAYOUT, format=self.format_text)
-        return llm.ToolResult(
-            data={
-                "revision": current["revision"],
-                "layout": current["layout"],
-                "format": self.format_text,
-            }
-        )
+        return _result(await operations.get_layout(self.store, self.format_text))
 
 
 class ValidateLayoutTool(_HhhaTool):
@@ -254,10 +172,7 @@ class ValidateLayoutTool(_HhhaTool):
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
         args = self.parameters(tool_input.tool_args)
-        _, errors, warnings = _check(hass, args["layout"])
-        return llm.ToolResult(
-            data={"valid": not errors, "errors": errors, "warnings": warnings}
-        )
+        return _result(await operations.validate_layout(hass, args["layout"]))
 
 
 class SetLayoutTool(_HhhaTool):
@@ -290,21 +205,7 @@ class SetLayoutTool(_HhhaTool):
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
         args = self.parameters(tool_input.tool_args)
-        layout, errors, warnings = _check(hass, args["layout"])
-        if errors:
-            return llm.ToolResult(
-                data={"saved": False, "errors": errors, "warnings": warnings},
-                error=True,
-            )
-        revision = await self.store.save(layout)
-        return llm.ToolResult(
-            data={
-                "saved": True,
-                "revision": revision,
-                "errors": [],
-                "warnings": warnings,
-            }
-        )
+        return _result(await operations.set_layout(hass, self.store, args["layout"]))
 
 
 class RestoreLayoutTool(_HhhaTool):
@@ -340,11 +241,7 @@ class RestoreLayoutTool(_HhhaTool):
         llm_context: llm.LLMContext,
     ) -> llm.ToolResult:
         args = self.parameters(tool_input.tool_args)
-        wanted = self.store.get(args["revision"])
-        if wanted is None:
-            return _error(ERROR_REVISION.format(args["revision"]))
-        revision = await self.store.save(wanted["layout"])
-        return llm.ToolResult(data={"saved": True, "revision": revision})
+        return _result(await operations.restore_layout(self.store, args["revision"]))
 
 
 def build_tools(store: LayoutStore, format_text: str) -> list[llm.Tool]:

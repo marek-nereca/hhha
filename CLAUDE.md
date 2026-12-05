@@ -71,8 +71,11 @@ about 30 s). Stop the mock in a separate command: `pkill -f "[t]ools/mock_ha"`.
 - `src/config.rs` — `config.json` (next to the binary, or `$HHHA_CONFIG`)
 - `custom_components/hhha/` — Home Assistant integration (Python): `store.py`
   (layout revisions), `validation.py` (same rules as `src/layout.rs`), `http.py`
-  (`GET /api/hhha/layout`), `llm_api.py` + `tools.py` (the five editing tools exposed
-  through HA's MCP Server integration), `format.md` (format text returned to agents)
+  (`GET /api/hhha/layout`), `operations.py` (the five layout operations, BR-08),
+  `llm_api.py` + `tools.py` (the operations as tools exposed through HA's MCP Server
+  integration), `services.py` + `services.yaml` (the same operations as `hhha.*`
+  services), `sensor.py` (status sensor `sensor.hhha_layout`), `format.md` (format
+  text returned to agents). `tools.py` and `services.py` both call `operations.py`.
 - `ha/` — its test setup: `Dockerfile` (pins pytest-homeassistant-custom-component,
   i.e. the Home Assistant version) and `tests/`
 - `layouts/` — example layouts, valid and invalid; the shared contract between the

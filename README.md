@@ -4,6 +4,43 @@ A Home Assistant remote control for the TrimUI Brick (NextUI / MinUI).
 It lists your lights, switches, fans, covers, helpers, scenes and scripts and
 lets you toggle them with the A button.
 
+## What it is
+
+hhha has two parts:
+
+- **The handheld app** for the TrimUI Brick. It shows your Home Assistant
+  entities as tiles in folders, or as a flat list without a layout.
+- **The Home Assistant integration** `custom_components/hhha`. It stores the
+  tile layout and serves it to the handheld.
+
+What the integration is not: it has no layout editor, no settings screen and
+nothing to configure. It adds no device entities besides one status sensor,
+`sensor.hhha_layout`.
+
+How the layout is edited: you ask an AI agent, and the agent changes the
+layout through Home Assistant. Home Assistant checks every save and refuses a
+broken layout. It keeps the 10 most recent revisions, so any change can be
+undone. The handheld loads the new layout when you press X.
+
+How an agent reaches the layout, two ways:
+
+- **The official MCP Server integration**, with the "HHHA layout" API
+  selected. The agent gets the tools `list_entities`, `get_layout`,
+  `validate_layout`, `set_layout` and `restore_layout`.
+- **The `hhha.*` services** (`hhha.list_entities`, `hhha.get_layout`, ...),
+  for any client that can call Home Assistant services with a response, for
+  example the community ha-mcp server.
+
+Both ways behave the same and share one revision history: a change made
+through one can be undone through the other.
+
+To find it in Home Assistant, look for `sensor.hhha_layout` ("Handheld Home
+Assistant layout"). Its state is the current revision, its `saved_at`
+attribute says when the layout last changed, and its `how_to_edit` attribute
+explains the services to an agent that finds it.
+
+Needs integration version 0.3.0 or later.
+
 ## Build
 
 Requires only Docker.
@@ -81,6 +118,35 @@ sensor in a Kitchen folder on my handheld". Press X on the handheld to load the
 saved layout. Home Assistant keeps the 10 most recent revisions, so "undo that"
 works as well. The client can reach the tools only where it can reach Home
 Assistant.
+
+### Without the MCP Server (services)
+
+The same five operations are Home Assistant services (actions):
+`hhha.list_entities`, `hhha.get_layout`, `hhha.validate_layout`,
+`hhha.set_layout` and `hhha.restore_layout`. They take the same arguments as
+the tools and return the same objects as response data. Any client that can
+call a service and read its response can use them, for example the community
+ha-mcp server; no other setup is needed. They need integration version 0.3.0
+or later.
+
+The read services (`list_entities`, `get_layout`, `validate_layout`) run only
+with a response requested. `set_layout` and `restore_layout` save either way;
+without a response, a save that fails raises an error.
+
+To try one by hand, open Developer tools → Actions, switch to YAML mode,
+enter
+
+    action: hhha.get_layout
+    data: {}
+
+and perform the action. The response, shown below it, has `revision`,
+`layout` and `format`, the description of the layout format. For
+`set_layout` and `restore_layout`, switch on "Return response" to see the
+result.
+
+Then ask the agent, for example, "put the kitchen lights in a Kitchen folder
+on my handheld", and press X on the handheld to see it. "Undo that" restores
+the previous revision.
 
 ## Controls
 

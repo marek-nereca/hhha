@@ -9,5 +9,62 @@
     "abort": {
       "single_instance_allowed": "Already configured. Only a single configuration is possible."
     }
+  },
+  "entity": {
+    "sensor": {
+      "layout": {
+        "name": "layout"
+      }
+    }
+  },
+  "services": {
+    "list_entities": {
+      "name": "List entities",
+      "description": "Layout of the hhha handheld remote (Handheld Home Assistant): a tree of folders shown as tiles on a TrimUI Brick. Lists the entities of this Home Assistant, to find the entity ids to put on the tiles. The response is an object with `entities`, a list of objects with entity_id, name, domain, area, floor and unit, sorted by entity_id. All entities are listed, not only those exposed to voice assistants; narrow the list with domain and/or area. Call it with a response requested. hhha.get_layout returns the full format description; call it first.",
+      "fields": {
+        "domain": {
+          "name": "Domain",
+          "description": "Only entities of this domain, for example `light` or `sensor` (the part of the entity id before the dot)."
+        },
+        "area": {
+          "name": "Area",
+          "description": "Only entities in this area: the area's name as returned in `area`, for example `Kitchen`. Case is ignored."
+        }
+      }
+    },
+    "get_layout": {
+      "name": "Get layout",
+      "description": "Layout of the hhha handheld remote (Handheld Home Assistant): a tree of folders shown as tiles on a TrimUI Brick. Returns an object with `revision`, `layout` and `format`: the current layout document, its revision number and the full description of the layout format with an example. Call hhha.get_layout first and read `format` before writing or changing a layout. Call it with a response requested. When no layout was saved yet, the response is the error \"No layout saved\" and still includes `format`."
+    },
+    "validate_layout": {
+      "name": "Validate layout",
+      "description": "Layout of the hhha handheld remote (Handheld Home Assistant): a tree of folders shown as tiles on a TrimUI Brick. Checks a layout without saving it. Returns an object with `valid`, `errors` and `warnings`; each error and warning has a `path` and a `message`, where path points into the document. `valid` is true when there are no errors, which means hhha.set_layout would save it. Call it with a response requested. hhha.get_layout returns the full format description; call it first.",
+      "fields": {
+        "layout": {
+          "name": "Layout",
+          "description": "The complete layout document as a JSON object: \"version\": 1, an optional \"title\" string and \"items\", a list of items. Always the whole layout, never a part of it or a patch. A JSON string of that object is accepted too."
+        }
+      }
+    },
+    "set_layout": {
+      "name": "Set layout",
+      "description": "Layout of the hhha handheld remote (Handheld Home Assistant): a tree of folders shown as tiles on a TrimUI Brick. Saves a new layout, replacing the current one, after checking it like hhha.validate_layout. With no errors it is saved as a new revision and the response has `saved` true, `revision`, an empty `errors` list and `warnings`. With any error nothing is saved and the response has `saved` false, `errors` and `warnings`; without a response requested, the first error is raised instead. Always send the whole layout; read the format and the current layout with hhha.get_layout first. The handheld shows the new layout when X is pressed on it.",
+      "fields": {
+        "layout": {
+          "name": "Layout",
+          "description": "The complete layout document as a JSON object: \"version\": 1, an optional \"title\" string and \"items\", a list of items. Always the whole layout, never a part of it or a patch. A JSON string of that object is accepted too."
+        }
+      }
+    },
+    "restore_layout": {
+      "name": "Restore layout",
+      "description": "Layout of the hhha handheld remote (Handheld Home Assistant): a tree of folders shown as tiles on a TrimUI Brick. Undoes layout changes: saves an earlier revision's layout again as a new revision, so nothing is lost; the response has `saved` true and the new `revision`. The current revision number comes from hhha.get_layout; restoring the current revision minus one undoes the last change. Only the 10 most recent revisions are kept; asking for another one is the error \"Revision N is not available\" (N being the revision asked for) and changes nothing. hhha.get_layout returns the full format description.",
+      "fields": {
+        "revision": {
+          "name": "Revision",
+          "description": "Number of the revision to restore, for example 3. Restore the current revision minus one to undo the last change."
+        }
+      }
+    }
   }
 }
